@@ -16,7 +16,7 @@ if [[ $EUID == 0 ]]; then
     exec /usr/sbin/entry.sh bash /usr/sbin/desktop.sh
 fi
 cd /repo
-pin=9fd61ea0f6952c49d6a65fc84023b75a62670a64
+pin=eb1662c761e7e250e59247aff685f8a4a55d940a
 if [[ ! -d src/.git ]]; then
     git clone --no-checkout https://github.com/Polaris-Leo/haos-nanopi-r2s.git src
     git -C src checkout --detach "$pin"

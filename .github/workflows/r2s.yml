@@ -47,6 +47,8 @@ jobs:
         run: |
           make init
           make check
+          grep -qx 'BR2_TARGET_ARM_TRUSTED_FIRMWARE_IMAGES="bl31/bl31.elf"' external/configs/nanopi_r2s_defconfig
+          ! grep -q "^BR2_TARGET_UBOOT_NEEDS_ATF_BL31=y" external/configs/nanopi_r2s_defconfig
           bash tests/boot.sh
           bash tests/metadata.sh
       - name: Build NanoPi R2S only
