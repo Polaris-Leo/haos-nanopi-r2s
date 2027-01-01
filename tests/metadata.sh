@@ -7,5 +7,5 @@ source operating-system/buildroot-external/meta
 BR2_EXTERNAL_R2S_PATH=$PWD/external
 source external/board/meta
 source operating-system/buildroot-external/scripts/name.sh
-test "$(haos_rauc_compatible)" = haos-nanopi-r2s
+test "$(haos_rauc_compatible)" = haos-nanopi-r2s-lite
 echo "$(haos_rauc_compatible) $(haos_version) $SUPERVISOR_MACHINE/$SUPERVISOR_ARCH"

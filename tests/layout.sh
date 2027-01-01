@@ -25,7 +25,7 @@ with open(sys.argv[1],'rb') as f:
   uid=str(uuid.UUID(bytes_le=entry[16:32]))
   print(i,name,hex(a),hex(b-a+1),uid)
   if i==7:
-   assert (name,a,b-a+1,uid)==('hassos-bootstate',0x128000,0x4000,'756dbb76-72ae-4b4c-8788-719a501c4e66')
+   assert (name,a,b-a+1,uid)==('hassos-bootstate',0x128000,0x4000,'ae57016e-82f6-459f-9357-247952be9b0c')
  f.seek(0x128000*512)
  data=f.read(32768)
  assert zlib.crc32(data[4:])==int.from_bytes(data[:4],'little')

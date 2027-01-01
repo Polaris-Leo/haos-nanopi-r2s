@@ -17,10 +17,11 @@ haos_pre_image() {
     grep -qx 'CONFIG_CMD_SETEXPR=y' "$ub/.config"
     grep -qx 'CONFIG_LZ4=y' "$ub/.config"
     grep -qx '# CONFIG_ENV_IS_IN_MMC is not set' "$ub/.config"
-    grep -qx 'VARIANT_ID=nanopi-r2s' "$TARGET_DIR/usr/lib/os-release"
+    grep -qx 'VARIANT_ID=nanopi-r2s-lite' "$TARGET_DIR/usr/lib/os-release"
     grep -qx 'SUPERVISOR_MACHINE=qemuarm-64' "$TARGET_DIR/usr/lib/os-release"
-    grep -qx 'compatible=haos-nanopi-r2s' "$TARGET_DIR/etc/rauc/system.conf"
+    grep -qx 'compatible=haos-nanopi-r2s-lite' "$TARGET_DIR/etc/rauc/system.conf"
     cmp "$RAUC_CERT" "$TARGET_DIR/etc/rauc/keyring.pem"
+    bash "$BR2_EXTERNAL_R2S_PATH/../tests/lite.sh" "$TARGET_DIR" "$BUILD_DIR/linux-6.18.70/.config" || return 1
     cp "$BINARIES_DIR/boot.scr" "$dt" "$boot/"
 }
 haos_post_image() {

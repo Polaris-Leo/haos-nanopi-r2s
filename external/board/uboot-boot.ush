@@ -10,7 +10,7 @@ mmc dev 1 || exit 1
 part uuid mmc 1:2 id || exit 1
 test "${id}" = "b3dd0952-733c-4c88-8cba-cab9b8b4377f" || exit 1
 part uuid mmc 1:7 id || exit 1
-test "${id}" = "756dbb76-72ae-4b4c-8788-719a501c4e66" || exit 1
+test "${id}" = "ae57016e-82f6-459f-9357-247952be9b0c" || exit 1
 part start mmc 1 hassos-bootstate state || exit 1
 test "${state}" = "128000" || exit 1
 part size mmc 1 7 blocks || exit 1

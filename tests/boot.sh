@@ -16,7 +16,7 @@ for mode in A B badcard emmc wronguuid wrongstart wrongsize badcrc exhausted; do
         part() {
             case "$1:$3" in
             uuid:1:2) id=b3dd0952-733c-4c88-8cba-cab9b8b4377f ;;
-            uuid:1:7) id=756dbb76-72ae-4b4c-8788-719a501c4e66; if [[ $mode == wronguuid ]]; then id=no; fi ;;
+            uuid:1:7) id=ae57016e-82f6-459f-9357-247952be9b0c; if [[ $mode == wronguuid ]]; then id=no; fi ;;
             start:*) state=128000; start7=128000; if [[ $mode == wrongstart ]]; then state=123; fi ;;
             size:*) blocks=4000; if [[ $mode == wrongsize ]]; then blocks=1; fi ;;
             esac

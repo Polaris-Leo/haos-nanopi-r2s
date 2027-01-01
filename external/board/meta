@@ -1,5 +1,5 @@
-BOARD_ID=nanopi-r2s
-BOARD_NAME="FriendlyElec NanoPi R2S SD test"
+BOARD_ID=nanopi-r2s-lite
+BOARD_NAME="FriendlyElec NanoPi R2S Lite 1GB SD test"
 CHASSIS=embedded
 BOOTLOADER=uboot
 KERNEL_FILE=Image
@@ -10,7 +10,7 @@ BOOT_SPL_SIZE=16M
 BOOT_ENV_SIZE=0x8000
 SUPERVISOR_MACHINE=qemuarm-64
 SUPERVISOR_ARCH=aarch64
-RAUC_KEY="${BR2_EXTERNAL_R2S_PATH}/../keys/r2s.key"
-RAUC_CERT="${BR2_EXTERNAL_R2S_PATH}/../keys/r2s.pem"
+RAUC_KEY="${BR2_EXTERNAL_R2S_PATH}/../keys/r2s-lite.key"
+RAUC_CERT="${BR2_EXTERNAL_R2S_PATH}/../keys/r2s-lite.pem"
 RAUC_KEYRING="$RAUC_CERT"
 RAUC_INTERMEDIATE=""
