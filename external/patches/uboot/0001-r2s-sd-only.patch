@@ -1,0 +1,19 @@
+--- a/arch/arm/dts/rk3328-nanopi-r2s-u-boot.dtsi
++++ b/arch/arm/dts/rk3328-nanopi-r2s-u-boot.dtsi
+@@ -26,3 +26,16 @@
+ &vcc_sd {
+ 	bootph-pre-ram;
+ };
++
++/ {
++	config {
++		bootdelay = <5>;
++	};
++	chosen {
++		u-boot,spl-boot-order = &sdmmc;
++	};
++};
++
++&emmc {
++	status = "disabled";
++};
