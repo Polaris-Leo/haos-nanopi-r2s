@@ -1,4 +1,24 @@
-# NanoPi R2S Lite · HAOS 19.0.rc1
+# NanoPi R2S Lite 2 · 指示灯与串口诊断
+
+面向原版 RK3328 R2S。保留 [Lite 1](https://github.com/Polaris-Leo/haos-nanopi-r2s/releases/tag/v19.0.rc1-r2s-lite.1) 和标准版。此版增加可观测性，尚未确认无 IP 的原因。Actions 将压缩镜像文件名加上 -diag2，便于区分版本。
+
+| SYS 红灯 | 观察到的阶段 |
+|---|---|
+| 常亮或不亮 | 不能判断启动阶段，请看串口 |
+| 心跳双闪，随负载变化 | Linux 已控制 LED，用户空间指示服务尚未接管 |
+| 等间隔快闪，每秒 4 次 | 服务已运行，未检测到板载网口同时具有链路和全局作用域 IPv4 |
+| 每秒 1 次，亮灭各半秒 | 至少一个板载网口已有链路和 IPv4，未检测到本机 8123 监听 |
+| 每 2 秒短闪 1 次 | 已有链路和 IPv4，检测到 TCP 8123 监听，可能仍在准备页面 |
+
+每 5 秒采样。监测默认网络命名空间的两个物理接口，不覆盖自定义 VLAN、桥接或纯 IPv6。端口监听不能证明 Core、Supervisor、DHCP、DNS 或外网都正常。用户空间退出后 timer 可能保持最后状态。WAN 绿灯对应板载 GMAC，LAN 对应板载 USB RTL8153。链路建立时亮，收发时闪。灯态不改变端口的网络角色，不提供路由器功能。
+
+## 采集串口
+
+断电后核对 [V1.1 原理图第 10 页](https://wiki.friendlyelec.com/wiki/images/0/0f/NanoPi-R2S-V1.1-2009-Schematic.pdf#page=10) 和板上 DBG_UART 丝印。针 1 GND 接地，针 2 TX 接转换器 RX。初次仅监听，不接针 3 RX 和任何供电脚。使用支持 1500000 波特的 3.3 V TTL 转接器，8N1，无流控，先开日志再给板供电。
+
+保留 U-Boot 5 秒中断窗口。首次让它自动启动，不发送数据。记录 R2S 00 到 06 的最后阶段、R2S STOP 编号及其前后输出。出现 HAOS> 是引导程序，出现 ha > 是系统命令行。启动失败会消耗尝试次数，避免反复断电。无输出时核对接线、波特率和供电。不要执行 saveenv、mmc write 或手动清空状态。提交日志前隐去令牌、地址等隐私信息。
+
+## NanoPi R2S Lite · HAOS 19.0.rc1
 
 [标准版](https://github.com/Polaris-Leo/haos-nanopi-r2s/releases/tag/v19.0.rc1-r2s.1) 保持独立。本分支 lite-1g 用独立目录、密钥、启动状态分区 UUID、BOARD_ID nanopi-r2s-lite 和 RAUC 兼容名 haos-nanopi-r2s-lite。不要交叉安装更新。请用新目录检出本分支，避免复用标准版输出。
 

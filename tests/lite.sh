@@ -14,3 +14,9 @@ test -x "$root/usr/libexec/haos-swapfile"
 test -f "$root/usr/lib/systemd/system/haos-supervisor.service"
 grep -Fq 'ae57016e-82f6-459f-9357-247952be9b0c' "$root/usr/lib/udev/rules.d/99-r2s-state.rules"
 echo 'PASS Lite kernel, memory policy, Supervisor and SD guard'
+
+for feature in LEDS_GPIO LEDS_TRIGGER_HEARTBEAT LEDS_TRIGGER_TIMER LEDS_TRIGGER_NETDEV SERIAL_EARLYCON; do
+    grep -Fxq "CONFIG_$feature=y" "$config"
+done
+test -x "$root/usr/libexec/r2s-leds"
+test -f "$root/usr/lib/systemd/system/multi-user.target.wants/r2s-leds.service"

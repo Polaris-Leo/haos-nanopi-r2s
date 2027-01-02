@@ -1,0 +1,12 @@
+[Unit]
+Description=NanoPi R2S network and boot indicators
+After=systemd-udevd.service
+Before=NetworkManager-wait-online.service
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/r2s-leds
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+StandardOutput=journal+console

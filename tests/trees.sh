@@ -16,3 +16,8 @@ for path in /ethernet@ff540000 /usb@ff600000; do
 done
 test "$(fdtget "$2" /usb@ff600000/device@2 compatible)" = usbbda,8153
 echo 'PASS control, SD, eMMC off, GMAC + USB RTL8153'
+
+test "$(fdtget "$2" /leds/led-1 linux,default-trigger)" = heartbeat
+test "$(fdtget "$2" /leds/led-1 label)" = nanopi-r2s:red:sys
+test "$(fdtget "$2" /leds/led-0 label)" = nanopi-r2s:green:lan
+test "$(fdtget "$2" /leds/led-2 label)" = nanopi-r2s:green:wan

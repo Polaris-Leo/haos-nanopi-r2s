@@ -1,0 +1,72 @@
+#!/bin/sh
+# Kernel handles all blinking. Re-evaluate every five seconds, including hotplug.
+set -u
+sys=${R2S_SYS:-/sys}
+proc=${R2S_PROC:-/proc}
+red=$sys/class/leds/nanopi-r2s:red:sys
+
+bind_link() {
+    led=$sys/class/leds/nanopi-r2s:green:$1
+    [ -e "$led/trigger" ] || return 1
+    if [ -r "$led/device_name" ]; then
+        read -r bound < "$led/device_name" || bound=
+        [ "$bound" != "$2" ] || return 0
+    fi
+    echo netdev > "$led/trigger" || return 1
+    for attr in link rx tx; do
+        echo 1 > "$led/$attr" || return 1
+    done
+    echo "$2" > "$led/device_name" || return 1
+    echo "R2S $1 follows $2"
+}
+
+set_pattern() {
+    [ -w "$red/trigger" ] || return 1
+    echo timer > "$red/trigger" &&
+    echo "$1" > "$red/delay_on" &&
+    echo "$2" > "$red/delay_off"
+}
+
+probe() {
+    have_ip=no
+    for dev in "$sys"/class/net/*; do
+        [ -e "$dev/device" ] || continue
+        path=$(readlink -f "$dev/device") || continue
+        case "$path" in
+            */ff540000.ethernet) port=wan ;;
+            */ff600000.usb/*)
+                driver=$(readlink -f "$dev/device/driver") || continue
+                [ "${driver##*/}" = r8152 ] || continue
+                port=lan ;;
+            *) continue ;;
+        esac
+        iface=${dev##*/}
+        bind_link "$port" "$iface" || :
+        read -r carrier < "$dev/carrier" 2>/dev/null || continue
+        [ "$carrier" = 1 ] || continue
+        if ip -4 -o addr show dev "$iface" scope global | grep -q ' inet '; then
+            have_ip=yes
+        fi
+    done
+    if [ "$have_ip" = no ]; then
+        state=no-ipv4
+    elif awk '$2 ~ /:1FBB$/ && $4 == "0A" {ok=1} END {exit !ok}' "$proc"/net/tcp* 2>/dev/null; then
+        state=listen-8123
+    else
+        state=ipv4
+    fi
+}
+
+previous=
+while :; do
+    probe
+    if [ "$state" != "$previous" ]; then
+        case "$state" in
+            no-ipv4) set_pattern 125 125 ;;
+            ipv4) set_pattern 500 500 ;;
+            listen-8123) set_pattern 100 1900 ;;
+        esac && { previous=$state; echo "R2S SYS $state"; }
+    fi
+    [ "${1:-}" != --once ] || exit 0
+    sleep 5
+done

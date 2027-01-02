@@ -20,3 +20,11 @@ cat > "$1/usr/lib/systemd/journald.conf.d/80-r2s-lite.conf" <<'JOURNAL'
 RuntimeMaxUse=8M
 RuntimeMaxFileSize=2M
 JOURNAL
+
+# Upstream preset-all has already run. This helper should never block boot.
+board=$(dirname "$0")
+units="$1/usr/lib/systemd/system"
+install -D -m 0755 "$board/r2s-leds" "$1/usr/libexec/r2s-leds"
+install -D -m 0644 "$board/r2s-leds.service" "$units/r2s-leds.service"
+mkdir -p "$units/multi-user.target.wants"
+ln -snf ../r2s-leds.service "$units/multi-user.target.wants/r2s-leds.service"

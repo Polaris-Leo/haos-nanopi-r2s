@@ -31,6 +31,7 @@ for i, name in enumerate(names):
         pos += len(data)
     if name == 'hassos-boot':
         data = f.read(16 * 1024**2)
+        assert b"R2S 06 kernel handoff" in data and b"heartbeat" in data
         assert state in data and b'rk3328-nanopi-r2s.dtb' in data
         pos += len(data)
     if name == 'hassos-bootstate':

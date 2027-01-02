@@ -1,50 +1,59 @@
 # Only the patched R2S control tree may start this test image.
-fdt addr ${fdtcontroladdr} || exit 1
-fdt get value model / compatible 0 || exit 1
-test "${model}" = "friendlyarm,nanopi-r2s" || exit 1
-fdt get value card /aliases mmc1 || exit 1
-test "${card}" = "/mmc@ff500000" || exit 1
-fdt get value internal /mmc@ff520000 status || exit 1
-test "${internal}" = "disabled" || exit 1
-mmc dev 1 || exit 1
-part uuid mmc 1:2 id || exit 1
-test "${id}" = "b3dd0952-733c-4c88-8cba-cab9b8b4377f" || exit 1
-part uuid mmc 1:7 id || exit 1
-test "${id}" = "ae57016e-82f6-459f-9357-247952be9b0c" || exit 1
-part start mmc 1 hassos-bootstate state || exit 1
-test "${state}" = "128000" || exit 1
-part size mmc 1 7 blocks || exit 1
-test "${blocks}" = "4000" || exit 1
-part start mmc 1 7 start7 || exit 1
-test "${start7}" = "${state}" || exit 1
-fatload mmc 1:2 ${fdt_addr_r} rk3328-nanopi-r2s.dtb || exit 1
-fdt addr ${fdt_addr_r} || exit 1
-fdt get value model / compatible 0 || exit 1
-test "${model}" = "friendlyarm,nanopi-r2s" || exit 1
-fdt get value internal /mmc@ff520000 status || exit 1
-test "${internal}" = "disabled" || exit 1
-mmc read ${ramdisk_addr_r} 128000 40 || exit 1
-env import -c ${ramdisk_addr_r} 8000 BOOT_ORDER BOOT_A_LEFT BOOT_B_LEFT MACHINE_ID || exit 1
+echo "R2S 01 control DTB"
+if fdt addr ${fdtcontroladdr}; then echo "R2S OK E01"; else echo "R2S STOP E01 fdt addr"; exit 1; fi
+if fdt get value model / compatible 0; then echo "R2S OK E02"; else echo "R2S STOP E02 fdt get"; exit 1; fi
+if test "${model}" = "friendlyarm,nanopi-r2s"; then echo "R2S OK E03"; else echo "R2S STOP E03 test model"; exit 1; fi
+if fdt get value card /aliases mmc1; then echo "R2S OK E04"; else echo "R2S STOP E04 fdt get"; exit 1; fi
+if test "${card}" = "/mmc@ff500000"; then echo "R2S OK E05"; else echo "R2S STOP E05 test card"; exit 1; fi
+if fdt get value internal /mmc@ff520000 status; then echo "R2S OK E06"; else echo "R2S STOP E06 fdt get"; exit 1; fi
+if test "${internal}" = "disabled"; then echo "R2S OK E07"; else echo "R2S STOP E07 test internal"; exit 1; fi
+echo "R2S 02 SD and GPT"
+if mmc dev 1; then echo "R2S OK E08"; else echo "R2S STOP E08 mmc dev"; exit 1; fi
+if part uuid mmc 1:2 id; then echo "R2S OK E09"; else echo "R2S STOP E09 part uuid"; exit 1; fi
+if test "${id}" = "b3dd0952-733c-4c88-8cba-cab9b8b4377f"; then echo "R2S OK E10"; else echo "R2S STOP E10 test id"; exit 1; fi
+if part uuid mmc 1:7 id; then echo "R2S OK E11"; else echo "R2S STOP E11 part uuid"; exit 1; fi
+if test "${id}" = "ae57016e-82f6-459f-9357-247952be9b0c"; then echo "R2S OK E12"; else echo "R2S STOP E12 test id"; exit 1; fi
+if part start mmc 1 hassos-bootstate state; then echo "R2S OK E13"; else echo "R2S STOP E13 part start"; exit 1; fi
+if test "${state}" = "128000"; then echo "R2S OK E14"; else echo "R2S STOP E14 test state"; exit 1; fi
+if part size mmc 1 7 blocks; then echo "R2S OK E15"; else echo "R2S STOP E15 part size"; exit 1; fi
+if test "${blocks}" = "4000"; then echo "R2S OK E16"; else echo "R2S STOP E16 test blocks"; exit 1; fi
+if part start mmc 1 7 start7; then echo "R2S OK E17"; else echo "R2S STOP E17 part start"; exit 1; fi
+if test "${start7}" = "${state}"; then echo "R2S OK E18"; else echo "R2S STOP E18 test start7"; exit 1; fi
+echo "R2S 03 Linux DTB"
+if fatload mmc 1:2 ${fdt_addr_r} rk3328-nanopi-r2s.dtb; then echo "R2S OK E19"; else echo "R2S STOP E19 fatload mmc"; exit 1; fi
+if fdt addr ${fdt_addr_r}; then echo "R2S OK E20"; else echo "R2S STOP E20 fdt addr"; exit 1; fi
+if fdt get value model / compatible 0; then echo "R2S OK E21"; else echo "R2S STOP E21 fdt get"; exit 1; fi
+if test "${model}" = "friendlyarm,nanopi-r2s"; then echo "R2S OK E22"; else echo "R2S STOP E22 test model"; exit 1; fi
+if fdt get value internal /mmc@ff520000 status; then echo "R2S OK E23"; else echo "R2S STOP E23 fdt get"; exit 1; fi
+if test "${internal}" = "disabled"; then echo "R2S OK E24"; else echo "R2S STOP E24 test internal"; exit 1; fi
+echo "R2S 04 boot state"
+if mmc read ${ramdisk_addr_r} 128000 40; then echo "R2S OK E25"; else echo "R2S STOP E25 mmc read"; exit 1; fi
+if env import -c ${ramdisk_addr_r} 8000 BOOT_ORDER BOOT_A_LEFT BOOT_B_LEFT MACHINE_ID; then echo "R2S OK E26"; else echo "R2S STOP E26 env import"; exit 1; fi
+echo "R2S 05 order=${BOOT_ORDER} A=${BOOT_A_LEFT} B=${BOOT_B_LEFT}"
 setenv first
 if test -z "${MACHINE_ID}"; then setenv first systemd.condition-first-boot=true; fi
 for slot in ${BOOT_ORDER}; do
     setenv kernel
     if test "${slot}" = A && test "${BOOT_A_LEFT}" -gt 0; then
-        setexpr BOOT_A_LEFT ${BOOT_A_LEFT} - 1 || exit 1
+        if setexpr BOOT_A_LEFT ${BOOT_A_LEFT} - 1; then echo "R2S OK E27"; else echo "R2S STOP E27 setexpr BOOTALEFT"; exit 1; fi
         setenv kernel 3
         setenv rootid 8d3d53e3-6d49-4c38-8349-aff6859e82fd
     elif test "${slot}" = B && test "${BOOT_B_LEFT}" -gt 0; then
-        setexpr BOOT_B_LEFT ${BOOT_B_LEFT} - 1 || exit 1
+        if setexpr BOOT_B_LEFT ${BOOT_B_LEFT} - 1; then echo "R2S OK E28"; else echo "R2S STOP E28 setexpr BOOTBLEFT"; exit 1; fi
         setenv kernel 5
         setenv rootid a3ec664e-32ce-4665-95ea-7ae90ce9aa20
     fi
     if test -n "${kernel}"; then
-        env export -c -s 0x8000 ${ramdisk_addr_r} BOOT_ORDER BOOT_A_LEFT BOOT_B_LEFT MACHINE_ID || exit 1
-        mmc write ${ramdisk_addr_r} 128000 40 || exit 1
+        if env export -c -s 0x8000 ${ramdisk_addr_r} BOOT_ORDER BOOT_A_LEFT BOOT_B_LEFT MACHINE_ID; then echo "R2S OK E29"; else echo "R2S STOP E29 env export"; exit 1; fi
+        if mmc write ${ramdisk_addr_r} 128000 40; then echo "R2S OK E30"; else echo "R2S STOP E30 mmc write"; exit 1; fi
         echo "NanoPi R2S SD slot ${slot}"
         if load mmc 1:${kernel} ${kernel_addr_r} Image; then
-            setenv bootargs "console=ttyS2,1500000n8 root=PARTUUID=${rootid} rootfstype=erofs ro rootwait rauc.slot=${slot} zram.enabled=1 zram.num_devices=3 systemd.machine_id=${MACHINE_ID} fsck.repair=yes ${first}"
+            setenv bootargs "earlycon console=ttyS2,1500000n8 loglevel=7 root=PARTUUID=${rootid} rootfstype=erofs ro rootwait rauc.slot=${slot} zram.enabled=1 zram.num_devices=3 systemd.machine_id=${MACHINE_ID} fsck.repair=yes ${first}"
+            echo "R2S 06 kernel handoff"
             booti ${kernel_addr_r} - ${fdt_addr_r}
+            echo "R2S STOP kernel returned"
+        else
+            echo "R2S STOP kernel load failed"
         fi
     fi
 done

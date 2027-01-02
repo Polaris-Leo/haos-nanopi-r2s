@@ -44,6 +44,7 @@ jobs:
           df -h cache output
       - name: Verify source and boot policy
         run: |
+          bash tests/leds.sh
           make init
           make check
           grep -qx 'BR2_TARGET_ARM_TRUSTED_FIRMWARE_IMAGES="bl31/bl31.elf"' external/configs/nanopi_r2s_defconfig
@@ -62,7 +63,8 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum -c SHA256SUMS
-          image=haos_nanopi-r2s-lite-19.0.rc1.img.xz
+          mv haos_nanopi-r2s-lite-19.0.rc1.img.xz haos_nanopi-r2s-lite-19.0.rc1-diag2.img.xz
+          image=haos_nanopi-r2s-lite-19.0.rc1-diag2.img.xz
           test -s "$image"
           xz -t "$image"
           sha256sum "$image" | tee "$image.sha256" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -72,8 +74,8 @@ jobs:
         with:
           name: haos-nanopi-r2s-lite-sd
           path: |
-            output/images/haos_nanopi-r2s-lite-19.0.rc1.img.xz
-            output/images/haos_nanopi-r2s-lite-19.0.rc1.img.xz.sha256
+            output/images/haos_nanopi-r2s-lite-19.0.rc1-diag2.img.xz
+            output/images/haos_nanopi-r2s-lite-19.0.rc1-diag2.img.xz.sha256
           if-no-files-found: error
           compression-level: 0
           retention-days: 3
@@ -91,8 +93,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: v19.0.rc1-r2s-lite.1
-          IMG: haos_nanopi-r2s-lite-19.0.rc1.img.xz
+          TAG: v19.0.rc1-r2s-lite.2
+          IMG: haos_nanopi-r2s-lite-19.0.rc1-diag2.img.xz
         run: |
           set -euo pipefail
           gh run download "$GITHUB_RUN_ID" -R "$GH_REPO" -n haos-nanopi-r2s-lite-sd -D files
@@ -105,6 +107,8 @@ jobs:
           cat > ../notes.md <<EOF
           **原版 NanoPi R2S（RK3328，1 GB）备用 microSD 测试版，未经实机验证。** 保留 Core、Supervisor、OS Agent、加载项、双网口驱动和 RAUC A/B。与标准版分开发布，不支持交叉更新或官方 OTA。
 
+          SYS 红灯先由内核心跳双闪。用户空间接管后，快闪为两口未发现有效链路和全局作用域 IPv4 的组合，每秒一闪为已有 IPv4，每两秒短闪一次为另有本机 TCP 8123 监听。WAN/LAN 绿灯显示对应链路和流量。灯态不保证外网可达或 Core 就绪。串口使用 3.3 V TTL，1500000 8N1，无流控。记录 R2S STOP 和末尾日志。此版用于定位启动问题，尚未确认无 IP 的根因。
+
           按 4 核配置，CMA 64 MiB，保留 LZ4 zswap 和交换文件。swappiness 调至 10，运行时日志预算 8 MiB，脏页写回阈值 16 / 64 MiB。实际内存收益、写入量和稳定性待实测。一次性开发签名，不能跨次构建 OTA。
 
           下载 .img.xz 和 .sha256 后用 sha256sum -c $IMG.sha256 校验。仅使用可清空的备用卡，拔除原卡及外接存储，不使用 eFlasher。
@@ -114,7 +118,7 @@ jobs:
           [构建记录](https://github.com/$GH_REPO/actions/runs/$GITHUB_RUN_ID) · [验收说明](https://github.com/$GH_REPO/blob/$GITHUB_SHA/README.md) · [标准版](https://github.com/$GH_REPO/releases/tag/v19.0.rc1-r2s.1)
           EOF
           gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "NanoPi R2S Lite · HAOS 19.0.rc1 · 1 GB 内存测试版 1" \
+            --title "NanoPi R2S Lite · HAOS 19.0.rc1 · 串口与指示灯诊断版 2" \
             --notes-file ../notes.md "$IMG" "$IMG.sha256"
           gh release view "$TAG" --json isPrerelease,assets,url | tee ../release.json
           jq -e '.isPrerelease and (.assets | length == 2)' ../release.json
