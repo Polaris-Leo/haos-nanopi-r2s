@@ -1,6 +1,21 @@
-# NanoPi R2S Lite 2 · 指示灯与串口诊断
+# NanoPi R2S Lite 3 · HAOS 19.0.rc1
 
-面向原版 RK3328 R2S。保留 [Lite 1](https://github.com/Polaris-Leo/haos-nanopi-r2s/releases/tag/v19.0.rc1-r2s-lite.1) 和标准版。此版增加可观测性，尚未确认无 IP 的原因。Actions 将压缩镜像文件名加上 -diag2，便于区分版本。
+仅供原版 RK3328 R2S 1 GB 备用卡测试。保留 [Lite 2](https://github.com/Polaris-Leo/haos-nanopi-r2s/releases/tag/v19.0.rc1-r2s-lite.2)、[Lite 1](https://github.com/Polaris-Leo/haos-nanopi-r2s/releases/tag/v19.0.rc1-r2s-lite.1) 和标准版。Lite 3 发布文件带有 -lite3 后缀。请先把完整备份与恢复密钥保存到板外，关机后换备用卡。不要覆盖原卡。两张克隆了相同配置的卡不要同时联网。
+
+## 相比 Lite 2 的调整
+
+| 调整 | 目标与取舍 |
+|---|---|
+| Linux 使用 -Os 编译 | 减少常驻内核代码体积，保留驱动及调试能力。部分操作可能变慢 |
+| Docker 镜像层并发下载数从默认 3 调到 1 | 减少 Core、Supervisor 和应用更新时的并行工作量。更新可能更慢，不限制同时发起的更新任务数，也不限制 RAUC |
+| Docker、containerd 的服务环境设 GOGC=65 | 提前回收 Go 堆，可能多用 CPU。不对容器设硬性内存上限 |
+| 脏页后台回写和写入限速阈值从 16 / 64 调至 8 / 32 MiB | 减少等待写回的数据量，可能增加小批量写入。阈值不等于整机内存上限 |
+| ext4 数据分区增加 lazytime | 合并仅涉及时间戳的写入，保留原有 commit=30、日志和 fsync。异常掉电后最近的时间戳可能过期 |
+| journald 压缩阈值从 512 降至 256 字节，持久日志预算从 500 降至 128 MiB，单文件 16 MiB | 尝试压缩更多日志并控制占用，可能缩短日志留存。预算不等于每日写入量。保留持久日志和 Home Assistant Recorder |
+
+目标是降低压力，实际差异尚未实机测量。首次启动仍需创建交换文件、下载并解压容器。保留 4 核、64 MiB CMA、LZ4 zswap、swappiness=10、运行时日志 8 MiB、完整软件包和 Lite 2 的指示灯与串口。空闲 CMA 可复用。
+
+## 指示灯
 
 | SYS 红灯 | 观察到的阶段 |
 |---|---|
@@ -22,12 +37,9 @@
 
 [标准版](https://github.com/Polaris-Leo/haos-nanopi-r2s/releases/tag/v19.0.rc1-r2s.1) 保持独立。本分支 lite-1g 用独立目录、密钥、启动状态分区 UUID、BOARD_ID nanopi-r2s-lite 和 RAUC 兼容名 haos-nanopi-r2s-lite。不要交叉安装更新。请用新目录检出本分支，避免复用标准版输出。
 
-针对 1 GB 的调整如下。
+## 对照测试
 
-- 内核按 4 核配置，将连续内存池 CMA 从 384 MiB 减到 64 MiB。空闲 CMA 可复用，不能据此推断多出 320 MiB 实际可用内存。大块连续 DMA 分配需要实测。
-- 保留 HAOS 的 LZ4 zswap 和默认交换文件策略。swappiness 从 1 调至 10，可能增加 microSD 写入。
-- 待写回数据的后台和前台阈值设置为 16 和 64 MiB，降低突发写入期间的内存压力，持续写入可能变慢。运行时日志预算 8 MiB，单文件 2 MiB，保留持久日志设置。
-- 保留所有标准版软件包和板卡驱动，不设置 Core 或 Supervisor 的硬性内存上限。
+在设置 → 设备与服务中添加 System Monitor，启用可用内存、CPU、交换空间和可用的内存压力实体。先记录冷启动完成后 30 分钟和 24 小时空闲基线，再比较相同版本的容器更新。无串口也可用界面做初筛。采样间隔较长会漏掉短时峰值。
 
 建议用两张备用卡、相同负载对照测试。主机控制台输入 login 后，检查以下项目，分别记录冷启动、空闲、相同集成、备份和更新时的读数。
 
@@ -35,10 +47,15 @@
 grep -E 'MemAvailable|CmaTotal|CmaFree|Dirty|SwapTotal|SwapFree' /proc/meminfo
 cat /proc/pressure/memory /proc/swaps /sys/module/zswap/parameters/enabled
 cat /proc/sys/vm/swappiness /proc/sys/vm/dirty_background_bytes /proc/sys/vm/dirty_bytes
+systemctl show docker containerd -p Environment
+cat /etc/docker/daemon.json
+grep ' /mnt/data ' /proc/mounts
+awk '{print "SD sectors written", $7}' /sys/block/mmcblk0/stat
 docker stats --no-stream
 journalctl -k -b | grep -Ei 'oom|out of memory|allocation failure'
 ```
 
+在同样的测试时长内，记录更新前后第 7 列写扇区计数的差值，除以 2048 得到主机写入 MiB。不能跨重启相减，也不能由此推断闪存内部写放大。更新中每 2 秒采样 MemAvailable 的最低值，并检查 PSI、交换占用、容器重启与更新耗时。避免把采样结果持续写回测试卡。若出现 OOM、更新失败或持续卡顿，请正常关机并换回原卡。
 
 仅适用于原版 NanoPi R2S（RK3328、1 GB DDR4），不适用于 R2S Plus、R2C 或其他板卡。第三方实验固件，未经实机验证。1 GB 内存下首次启动、拉取容器和更新可能耗尽内存。请勿部署到现有 HA 或生产路由器上。
 
@@ -49,6 +66,8 @@ journalctl -k -b | grep -Ei 'oom|out of memory|allocation failure'
 ```sh
 make init
 make check
+bash tests/preflight.sh
+bash tests/leds.sh
 bash tests/boot.sh
 bash tests/metadata.sh
 make container
